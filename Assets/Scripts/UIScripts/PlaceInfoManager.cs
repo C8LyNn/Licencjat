@@ -17,11 +17,14 @@ public class PlaceInfoManager : MonoBehaviour
     }
     private void TrimInfo(Scene oldScene, Scene newScene)
     {
-        string[] stringParts = SceneManager.GetActiveScene().name.Split("_");
+        if(SceneManager.GetActiveScene().name != "CombatTestingScene")
+        {
+            string[] stringParts = SceneManager.GetActiveScene().name.Split("_");
 
-        string layerPart = stringParts[0].Substring(5);
-        string roomPart = stringParts[1];
+            string layerPart = stringParts[0].Substring(5);
+            string roomPart = stringParts[1];
 
-        placeText.text = $"Floor: {layerPart} | Room: {roomPart}";
+            placeText.text = $"Floor: {layerPart} | Room: {roomPart}";
+        }
     }
 }

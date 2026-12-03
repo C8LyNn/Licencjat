@@ -26,15 +26,23 @@ public class Interactable : MonoBehaviour
 
     private void Start()
     {
-        if(!onClick && !onWalkIn)
+        if (!onClick && !onWalkIn)
         {
             Debug.LogWarning("Interactable --" + gameObject.name + "-- (X:" + gameObject.transform.position.x + "Y:" + gameObject.transform.position.y + ") has no set Interaction Type");
         }
+        if (!scriptToActivate)
+        {
+            Debug.LogWarning("Interactable --" + gameObject.name + "-- (X:" + gameObject.transform.position.x + "Y:" + gameObject.transform.position.y + ") has no set script to activate");
+        }
+
     }
 
     public void OnInteract()
     {
-        scriptToActivate.SendMessage("ActivateThis");
+        if (scriptToActivate)
+        {
+            scriptToActivate.SendMessage("ActivateThis");
+        }
     }
 
     private void DebugFunction()

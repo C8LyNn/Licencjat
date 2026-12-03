@@ -12,7 +12,6 @@ public class PlayerGroup : MonoBehaviour
 
     private void Start()
     {
-        playerGroup = this;
-        DontDestroyOnLoad(playerGroup);
+        GameManager.playerTeam = new List<GameObject>(this.playerList);
     }
 }

@@ -1,10 +1,8 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using NUnit.Framework;
-using UnityEngine.UI;
-using System.Net;
-using UnityEngine.UIElements;
+using System.Runtime.CompilerServices;
+using Unity.VisualScripting;
 
 public enum BattleState { START, PLAYERTURN, TARGETING, ENEMYTURN, ENDTURN, WON, LOST }
 
@@ -30,6 +28,7 @@ public class BattleSystem : MonoBehaviour
     private int playerOptionNumber = 0;
 
     private int turnNumber = -1;
+    public float timePerAction;
 
     private Unit activeAttacker;
     private ActionType activeAction;
@@ -43,8 +42,11 @@ public class BattleSystem : MonoBehaviour
 
     void Start()
     {
-        enemyPrefabs = EnemyGroup.enemyGroup.enemyList;
-        playerPrefabs = PlayerGroup.playerGroup.playerList;
+        timePerAction = 1f;
+
+        StartCoroutine(HandlePlayerPrefab());
+        enemyPrefabs = GameManager.enemyTeam;
+        playerPrefabs = GameManager.playerTeam;
         state = BattleState.START;
         Debug.Log("Current battlestate: " + state);
 
@@ -70,10 +72,16 @@ public class BattleSystem : MonoBehaviour
         {
             PlayerTargeting();
         }
-        if (state == BattleState.ENEMYTURN)
-        {
-            TurnHandler();
-        }
+    }
+
+    #region Battle Start
+    IEnumerator HandlePlayerPrefab()
+    {
+        PlayerController player = FindFirstObjectByType<PlayerController>();
+        player.transform.position = new Vector3(1000, 0, 0);
+        yield return new WaitForSeconds(player.fadeTimeInSeconds);
+        player.canMove = false;
+        player.gameObject.SetActive(false);
     }
 
     IEnumerator SetupBattle()
@@ -107,7 +115,10 @@ public class BattleSystem : MonoBehaviour
         turnNumber = 0;
         Debug.Log("Current battlestate: " + state);
     }
-    #region OptionSelecting
+
+    #endregion
+
+    #region Option Selecting
     private void PlayerOptionSelecting() //Detecting player input for choosing player options
     {
         if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A))
@@ -202,17 +213,26 @@ public class BattleSystem : MonoBehaviour
     }
     #endregion
 
-    #region AttackFunctions
+    #region Attack Functions
     private void ActionAttack(Unit activeUnit, List<Unit> recievingUnits)
     {
         for (int i = 0; i < recievingUnits.Count; i++)
         {
-            int damageDealt = (activeUnit.damage - Mathf.RoundToInt(recievingUnits[i].defense / 2));
-            recievingUnits[i].currentHP -= damageDealt;
+            if (recievingUnits[i])
+            {
+                float defenseNumber = recievingUnits[i].defense / 100;
+                if (defenseNumber > 0.75)
+                {
+                    defenseNumber = 0.75f;
+                }
+                int damageDealt = Mathf.RoundToInt(activeUnit.damage * (1f - defenseNumber));
 
-            updateHealth?.Invoke();
+                recievingUnits[i].currentHP -= damageDealt;
 
-            Debug.Log(activeUnit.name + " dealt " + damageDealt + " to " + recievingUnits[i].name);
+                updateHealth?.Invoke();
+
+                Debug.Log(activeUnit.name + " dealt " + damageDealt + " to " + recievingUnits[i].name);
+            }
         }
     }
 
@@ -254,16 +274,38 @@ public class BattleSystem : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
         {
             activeTargets.Add(enemyUnits[targetUnit]);
-
             targetIndicator.SetActive(false);
-            TurnHandler();
+
+            activeAttacker = playerUnits[activeAttackerNumber];
             ActionListHandler(activeAttacker, activeAction, activeTargets);
+            TurnHandler();
         }
     }
 
 
     #endregion
 
+    #region Enemy AI
+
+    private void SimpleEnemyAI()
+    {
+        activeAction = ActionType.ATTACK;
+        activeTargets.Add(playerUnits[Random.Range(0, playerUnits.Count)]);
+        ActionListHandler(activeAttacker, activeAction, activeTargets);
+    }
+
+    private void EnemyTurn()
+    {
+        foreach (Unit enemy in enemyUnits)
+        {
+            activeAttacker = enemy;
+            SimpleEnemyAI();
+        }
+        state = BattleState.ENDTURN;
+        TurnHandler();
+    }
+
+    #endregion
     private void ActionGuard(Unit activeUnit)
     {
         activeUnit.defense += Mathf.RoundToInt(activeUnit.defense * 1.8f);
@@ -272,98 +314,94 @@ public class BattleSystem : MonoBehaviour
     #region Turn and Post Turn handling
     private void TurnHandler()
     {
-        if (activeAttackerNumber < playerUnits.Count && state == BattleState.TARGETING) //Switching active party member when it's player's turn
-        {
-            if (state == BattleState.TARGETING)
-            {
-                activeAttacker = playerUnits[activeAttackerNumber];
-                activeAttackerNumber++;
-                if (activeAttackerNumber == playerUnits.Count)
-                {
-                    activeAttackerNumber = -1;
-                    state = BattleState.ENEMYTURN;
-                }
-                else
-                {
-                    state = BattleState.PLAYERTURN;
-                    Debug.Log("Another Player's turn");
-                }
-
-            }
-        }
-        else if (activeAttackerNumber < enemyUnits.Count && state == BattleState.ENEMYTURN) //Switching active enemy unit when it's enemy's turn
+        if (state == BattleState.TARGETING)
         {
             activeAttackerNumber++;
-            if (activeAttackerNumber == enemyUnits.Count)
+            if (activeAttackerNumber >= playerUnits.Count)
             {
-                activeAttackerNumber = -1;
-                state = BattleState.ENDTURN;
-                TurnHandler();
+                activeAttackerNumber = 0;
+                state = BattleState.ENEMYTURN;
+                EnemyTurn();
             }
-            if (state == BattleState.ENEMYTURN)
+            else
             {
-                Debug.Log(activeAttacker + " atakuje!");
+                state = BattleState.PLAYERTURN;
             }
-
         }
         else if (state == BattleState.ENDTURN)
         {
             activeAttackerNumber = 0;
             turnNumber++;
-            ActionListExecute();
+            StartCoroutine(ActionListExecute());
             Debug.Log("KONIEC TURY: " + turnNumber);
         }
     }
-
-    [System.Serializable]
-    public class Action
-    {
-        public Unit actionSender;
-        public ActionType actionType;
-        public List<Unit> actionsRecievers = new List<Unit>();
-    }
-
 
     private void ActionListHandler(Unit aAttacker, ActionType aAction, List<Unit> aRecievers) //Adds actions to the list and sorts every attack based on unit speed PRIORITY: Guard > Buff > Attack/Debuff
     {
         Action currentAction = new Action();
         currentAction.actionSender = aAttacker;
         currentAction.actionType = aAction;
+        currentAction.isPlayerAction = playerUnits.Contains(aAttacker);
+        currentAction.actionsRecievers.AddRange(aRecievers);
 
-        for (int i = 0; i < aRecievers.Count; i++)
-        {
-            currentAction.actionsRecievers.Add(aRecievers[i]);
-        }
 
         actionList.Add(currentAction);
         activeTargets.Clear();
     }
 
-    private void ActionListExecute() //Sorts every attack based on unit speed (guards are always first, doesn't matter if it's the enemy or player), 
+    private bool IsAlive(Unit unit)
     {
-        foreach (Action action in actionList)
+        return unit != null && unit.currentHP > 0;
+    }
+
+    private List<Unit> ResolveTargets(Action action)
+    {
+        List<Unit> alive = action.actionsRecievers.FindAll(IsAlive);
+        if (alive.Count > 0 || action.actionsRecievers.Count == 0)
+            return alive;
+
+        List<Unit> pool = action.isPlayerAction ? enemyUnits : playerUnits;
+        List<Unit> candidates = pool.FindAll(IsAlive);
+        if (candidates.Count == 0) 
+            return candidates;
+
+        Unit newTarget = candidates[0];
+        Debug.Log($"{action.actionSender.name} nie ¿yje, nowy cel: {newTarget.name}");
+        return new List<Unit> { newTarget };
+    }
+
+    IEnumerator ActionListExecute() //Sorts every attack based on unit speed (guards are always first, doesn't matter if it's the enemy or player), 
+    {
+        foreach (Action action in actionList.ToArray())
         {
+            if (!IsAlive(action.actionSender))
+                continue;
+
             if (action.actionType == ActionType.ATTACK) //WHAT TO DO WHEN THE ACTION IS ATTACK
             {
-                for (int i = 0; i < action.actionsRecievers.Count; i++)
-                {
-                    ActionAttack(action.actionSender, action.actionsRecievers);
-                }
+                List<Unit> targets = ResolveTargets(action);
+                if (targets.Count == 0)
+                    continue;
+                ActionAttack(action.actionSender, targets);
             }
-            else if(action.actionType == ActionType.GUARD)
+            else if (action.actionType == ActionType.GUARD)
             {
-                //ActionGuard();
+                ActionGuard(action.actionSender);
             }
+            yield return new WaitForSeconds(timePerAction);
         }
+        WinLoseHandler();
+        if (state == BattleState.WON || state == BattleState.LOST)
+        {
+            actionList.Clear();
+            yield break;
+        }
+
         activeAttackerNumber = 0;
-        state = BattleState.PLAYERTURN;
         actionList.Clear();
         targetUnit = 0;
-        WinLoseHandler();
-        if (state != BattleState.WON && state != BattleState.LOST)
-        {
-            TurnHandler();
-        }
+        state = BattleState.PLAYERTURN;
     }
 
     private void UpdateUnitLists(Unit deadUnit)
@@ -378,6 +416,11 @@ public class BattleSystem : MonoBehaviour
         {
             state = BattleState.WON;
             Debug.Log("Wygra³eœ walke");
+        }
+        else if (playerUnits.Count == 0)
+        {
+            state = BattleState.LOST;
+            Debug.Log("Przegra³eœ walke");
         }
     }
 

@@ -10,7 +10,7 @@ public class SceneChangeOnE : MonoBehaviour
     }
 
     // Update is called once per frame
-    void Update()
+    /*void Update()
     {
         if (Input.GetKeyDown(KeyCode.E) && SceneManager.GetActiveScene().name == "SampleScene")
         {
@@ -33,5 +33,5 @@ public class SceneChangeOnE : MonoBehaviour
             }
         }
 
-    }
+    }*/
 }

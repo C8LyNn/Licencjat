@@ -207,6 +207,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 440340377}
+  - component: {fileID: 440340378}
   m_Layer: 0
   m_Name: Teleports
   m_TagString: Untagged
@@ -230,6 +231,19 @@ Transform:
   - {fileID: 1105263235}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &440340378
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 440340376}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2465ba65eb4b3234493f997c9afdf9f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeleportList
+  teleportParent: {fileID: 0}
 --- !u!1001 &538980129
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -472,6 +486,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SceneChanger
   sceneToGo: 
   teleportID: 0
+  layerToGo: 0
   sceneName: 
 --- !u!212 &1105263237
 SpriteRenderer:
@@ -770,7 +785,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5bb812f997b0c954597e5b9acc7ade80, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
-  teleportParent: {fileID: 440340376}
 --- !u!4 &1901495729
 Transform:
   m_ObjectHideFlags: 0

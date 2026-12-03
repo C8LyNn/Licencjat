@@ -30,6 +30,7 @@ public class PlayerController : MonoBehaviour
 
     #region Teleport Data
 
+    private string battleSceneName = "BattleTestingScene";
 
     public static bool canTeleport = true;
 
@@ -243,19 +244,27 @@ public class PlayerController : MonoBehaviour
     #region On Scene Change Logic
     private void SetPlayerPositionOnSceneChange(Scene oldScene, Scene newScene)
     {
-        StartCoroutine(SetupCamera());
-        foreach (SceneChanger sc in GameManager.teleportList)
+        if (SceneManager.GetActiveScene().name != battleSceneName)
         {
-            if (sc.sceneToGo == previousScene)
+            StartCoroutine(SetupCamera());
+            foreach (SceneChanger sc in TeleportList.teleportList)
             {
-                if (sc.teleportID == previousID)
+                if (sc.sceneToGo == previousScene)
                 {
-                    gameObject.transform.position = sc.transform.position;
-                    movePoint.transform.position = sc.transform.position;
+                    if (sc.teleportID == previousID)
+                    {
+                        gameObject.transform.position = sc.transform.position;
+                        movePoint.transform.position = sc.transform.position;
+                    }
                 }
             }
+            StartCoroutine(FadeOutImage());
         }
-        StartCoroutine(FadeOutImage());
+        else
+        {
+            gameObject.transform.position = new Vector3(1000, 0, 0);
+            movePoint.transform.position = new Vector3(1000, 0, 0);
+        }
     }
 
     IEnumerator TeleportCooldown()
@@ -265,11 +274,14 @@ public class PlayerController : MonoBehaviour
     }
     private void OnTriggerExit2D(Collider2D other)
     {
-        if (other.GetComponent<Interactable>() != null)
+        if (gameObject.activeSelf)
         {
-            if (other.GetComponent<Interactable>().onWalkIn)
+            if (other.GetComponent<Interactable>() != null)
             {
-                StartCoroutine(TeleportCooldown());
+                if (other.GetComponent<Interactable>().onWalkIn)
+                {
+                    StartCoroutine(TeleportCooldown());
+                }
             }
         }
     }
