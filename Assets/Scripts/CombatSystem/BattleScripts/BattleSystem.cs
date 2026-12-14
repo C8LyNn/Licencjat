@@ -274,7 +274,7 @@ public class BattleSystem : MonoBehaviour
                 {
                     defenseNumber = 0.75f;
                 }
-                int damageDealt = Mathf.RoundToInt(activeUnit.damage * (1f - defenseNumber));
+                int damageDealt = Mathf.RoundToInt(activeUnit.physDamage * (1f - defenseNumber));
 
                 recievingUnits[i].currentHP -= damageDealt;
 

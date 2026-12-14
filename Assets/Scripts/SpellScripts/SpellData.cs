@@ -10,6 +10,8 @@ public class SpellData : ScriptableObject
     public string spellName = "New spell";
     public int damage = 3;
     [Min(1)] public int targetCount = 1;
+    public Effect effectInflicted;
+
 
     public bool samePatternForAllTargets = true;
 

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d36409535e7f324da79bfb9a89c0ba0, type: 3}
+  m_Name: Fireball
+  m_EditorClassIdentifier: Assembly-CSharp::SpellData
+  spellName: Fireball
+  damage: 5
+  targetCount: 3
+  samePatternForAllTargets: 0
+  sharedPattern:
+    cells: 00000000000000000000000000000000
+  perTargetPatterns:
+  - cells: 00000000000000000000000000000000
+  - cells: 00000000000000000000000000000000
+  - cells: 00000000000000000000000000000000
